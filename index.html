@@ -590,7 +590,7 @@ document.getElementById('copy-email').addEventListener('click', function () {
               repeating-linear-gradient(-60deg, rgba(255,255,255,.25) 0 1px, transparent 1px 18px);
   background-size: 250% 100%, auto, auto; animation: kn-sheen 1.2s ease-out forwards; }
 @keyframes kn-sheen { from { background-position: 120% 0, 0 0, 0 0; } to { background-position: -40% 0, 0 0, 0 0; } }
-@media (hover: none) and (pointer: coarse) { .cert.key { -webkit-tap-highlight-color: transparent; cursor: pointer; } }
+@media (hover: none) and (pointer: coarse) { .cert.key { touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; } }
 </style>
 <script>
 (function () {
@@ -685,8 +685,15 @@ document.getElementById('copy-email').addEventListener('click', function () {
     }
     requestAnimationFrame(frame);
   }
+  // The tap pieces need a double tap: the second tap within 400 ms of the first
+  function doubleTap(node) {
+    var now = Date.now(), prev = +(node.dataset.tap || 0);
+    node.dataset.tap = now;
+    if (now - prev < 400) { node.dataset.tap = 0; return true; }
+    return false;
+  }
   target.addEventListener('click', function () {
-    if (!phone.matches || busy) return;
+    if (!phone.matches || busy || !doubleTap(target)) return;
     busy = true;
     var stage = el('wiz-stage', document.body);
     var wiz = el('wiz', stage); wiz.innerHTML = WIZ;
@@ -848,7 +855,7 @@ document.getElementById('copy-email').addEventListener('click', function () {
   }
 
   if (target2) target2.addEventListener('click', function () {
-    if (!phone.matches || busy) return;
+    if (!phone.matches || busy || !doubleTap(target2)) return;
     busy = true;
     var stage = el('wiz-stage', document.body);
     var kn = el('kn', stage); kn.innerHTML = KNIGHT;

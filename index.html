@@ -541,7 +541,7 @@ document.getElementById('copy-email').addEventListener('click', function () {
 });
 </script>
 <style>
-/* Hidden piece: on phones, tapping 에너지관리기사 summons a wizard who casts a fireball at it */
+/* Hidden piece: double-tapping 에너지관리기사 summons a wizard who casts a fireball at it */
 .wiz-stage { position: fixed; inset: 0; z-index: 1000; pointer-events: none; overflow: hidden; }
 .wiz { position: absolute; left: 6px; bottom: 10px; width: 116px; height: 145px; }
 .wiz svg { width: 100%; height: 100%; overflow: visible; }
@@ -555,7 +555,7 @@ document.getElementById('copy-email').addEventListener('click', function () {
 .wiz-ember { position: absolute; left: 0; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: radial-gradient(circle, #ffe29a, #ff7a1f 60%, rgba(255, 122, 31, 0) 72%); }
 .wiz-ring { position: absolute; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 4px solid #ffb347; box-shadow: 0 0 20px #ff7a1f, inset 0 0 14px #ffd36b; }
 .wiz-flash { position: absolute; left: 0; top: 0; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; background: radial-gradient(circle, #fff7d6, #ffb347 35%, rgba(255, 120, 40, 0) 70%); }
-@media (hover: none) and (pointer: coarse) { .skills .skill:nth-child(-n+2) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+.skills .skill:nth-child(-n+2) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .skill.heating .ico { transition: none; }
 .skill.frozen { border-color: rgba(190, 240, 255, .9); background: rgba(170, 225, 255, .25); box-shadow: inset 0 0 18px rgba(220, 248, 255, .6); }
 .skill.ablaze { border-color: rgba(255, 140, 50, .8); background: rgba(255, 110, 30, .22); }
@@ -601,13 +601,12 @@ document.getElementById('copy-email').addEventListener('click', function () {
               repeating-linear-gradient(-60deg, rgba(255,255,255,.25) 0 1px, transparent 1px 18px);
   background-size: 250% 100%, auto, auto; animation: kn-sheen 1.2s ease-out forwards; }
 @keyframes kn-sheen { from { background-position: 120% 0, 0 0, 0 0; } to { background-position: -40% 0, 0 0, 0 0; } }
-@media (hover: none) and (pointer: coarse) { .cert.key { touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; } }
+.cert.key { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
 </style>
 <script>
 (function () {
   var target = document.querySelector('.certs .cert.key');
   if (!target || !window.matchMedia || !Element.prototype.animate) return;
-  var phone = matchMedia('(hover: none) and (pointer: coarse)');
   var busy = false;
   var NS = 'http://www.w3.org/2000/svg';
   var WIZ = '<svg viewBox="0 0 120 150" aria-hidden="true">' +
@@ -704,12 +703,13 @@ document.getElementById('copy-email').addEventListener('click', function () {
     return false;
   }
   target.addEventListener('click', function () {
-    if (!phone.matches || busy || !doubleTap(target)) return;
+    if (busy || !doubleTap(target)) return;
     busy = true;
     var stage = el('wiz-stage', document.body);
     var wiz = el('wiz', stage); wiz.innerHTML = WIZ;
     var tr = target.getBoundingClientRect();
     if (tr.top + tr.height / 2 > innerHeight / 2) { wiz.style.bottom = 'auto'; wiz.style.top = '24px'; }
+    wiz.style.left = Math.max(6, tr.left - 130) + 'px';
     var arm = wiz.querySelector('.arm'), orb = wiz.querySelector('.orb');
     wiz.animate([{ transform: 'translateX(-150px)' }, { transform: 'translateX(8px)', offset: .8 }, { transform: 'translateX(0)' }], { duration: 520, easing: 'ease-out', fill: 'forwards' });
     arm.animate([{ transform: 'rotate(18deg)' }, { transform: 'rotate(18deg)', offset: .55 }, { transform: 'rotate(-28deg)' }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' });
@@ -866,13 +866,13 @@ document.getElementById('copy-email').addEventListener('click', function () {
   }
 
   if (target2) target2.addEventListener('click', function () {
-    if (!phone.matches || busy || !doubleTap(target2)) return;
+    if (busy || !doubleTap(target2)) return;
     busy = true;
     var stage = el('wiz-stage', document.body);
     var kn = el('kn', stage); kn.innerHTML = KNIGHT;
     var r = target2.getBoundingClientRect();
     var top = Math.max(8, Math.min(innerHeight - 180, r.top + r.height / 2 - 70));
-    kn.style.top = top + 'px';
+    kn.style.top = top + 'px'; kn.style.right = 'auto'; kn.style.left = Math.min(r.right - 40, innerWidth - 144) + 'px';
     var arm = kn.querySelector('.kn-arm');
     var M = ' scaleX(-1)';
     // Dash in, crouch, leap with the sword drawn back, then one overhead strike
@@ -995,7 +995,8 @@ document.getElementById('copy-email').addEventListener('click', function () {
       raf = requestAnimationFrame(tick);
     }
     function start(ev) {
-      if (!phone.matches || busy || stage) return;
+      if (busy || stage) return;
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
       busy = true; fired = false;
       stage = el('wiz-stage', document.body);
       tile.classList.add('heating');

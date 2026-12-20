@@ -69,10 +69,13 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outlin
 }
 .pid {
   position: absolute; top: 0; right: 0; height: 100%; width: min(820px, 78%);
-  color: var(--band-fg); opacity: .18; pointer-events: none;
+  color: var(--band-fg); pointer-events: none;
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 30%, #000 70%);
           mask-image: linear-gradient(90deg, transparent 0%, transparent 30%, #000 70%);
 }
+.pid .base { opacity: .18; }
+.pid .flow { opacity: 0; }
+.pid .flow path { stroke: var(--glow); stroke-width: 2; stroke-dasharray: 3 17; }
 .pid .v { fill: var(--band); }
 .pid .a { fill: currentColor; stroke: none; }
 .hero .inner { position: relative; padding-block: 72px 120px; display: flex; flex-direction: column; gap: 40px; }
@@ -155,6 +158,9 @@ section > h2::before { content: ""; width: 22px; height: 3px; border-radius: 2px
   background: var(--surface); border: 2px solid var(--muted);
 }
 .timeline li.now::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.skill, .cert { transition: transform .25s ease, border-color .25s ease, background-color .25s ease; }
+.skill:hover { transform: translateY(-3px); background: color-mix(in srgb, var(--band-fg) 12%, transparent); border-color: color-mix(in srgb, var(--glow) 55%, transparent); }
+.cert:hover { border-color: var(--accent); }
 .timeline .when { font-family: var(--font-mono); font-size: 12px; color: var(--muted); letter-spacing: 0.04em; }
 .timeline li.now .when { color: var(--accent); }
 .timeline strong { font-weight: 600; font-size: 16px; }
@@ -189,10 +195,37 @@ footer .inner { padding-block: 28px 44px; font-size: 13px; color: var(--muted); 
 
 /* One moment: the three certificate tiles settle in on load */
 @media (prefers-reduced-motion: no-preference) {
-  .skill { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
-  .skill:nth-child(2) { animation-delay: .08s; }
-  .skill:nth-child(3) { animation-delay: .16s; }
-  @keyframes rise { from { transform: translateY(10px); opacity: .001; } to { transform: none; opacity: 1; } }
+  /* Load: name, then the three certificate tiles in turn */
+  .id { animation: rise .8s cubic-bezier(.2,.7,.2,1) both; }
+  .skills-title { animation: rise .8s .12s cubic-bezier(.2,.7,.2,1) both; }
+  .skill { animation: rise .8s .2s cubic-bezier(.2,.7,.2,1) both; }
+  .skill:nth-child(2) { animation-delay: .3s; }
+  .skill:nth-child(3) { animation-delay: .4s; }
+  @keyframes rise { from { transform: translateY(14px); opacity: .001; } to { transform: none; opacity: 1; } }
+
+  /* Diagram: water moving through the pipes, gauge needles swaying */
+  .pid .flow { opacity: .55; animation: fade-in 1.2s .5s both; }
+  .pid .flow path { animation: flow 1.8s linear infinite; }
+  .pid .flow path:nth-child(2n) { animation-duration: 2.4s; }
+  @keyframes flow { to { stroke-dashoffset: -40; } }
+  @keyframes fade-in { from { opacity: 0; } }
+  .needle { transform-box: view-box; animation: swing 3.4s ease-in-out infinite alternate; }
+  .n1 { transform-origin: 560px 50px; }
+  .n2 { transform-origin: 260px 230px; animation-duration: 4.2s; animation-delay: -1.5s; }
+  @keyframes swing { from { transform: rotate(-22deg); } to { transform: rotate(16deg); } }
+
+  /* Current posting: the timeline dot pulses */
+  .timeline li.now::before { animation: pulse 2.4s ease-out infinite; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 0%, transparent); }
+  }
+
+  /* Scroll: each section eases up as it comes into view (content stays readable throughout) */
+  @supports (animation-timeline: view()) {
+    .sheet section { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+    @keyframes settle { from { transform: translateY(28px); opacity: .55; } to { transform: none; opacity: 1; } }
+  }
 }
 
 @media (max-width: 760px) {
@@ -202,7 +235,8 @@ footer .inner { padding-block: 28px 44px; font-size: 13px; color: var(--muted); 
 @media (max-width: 640px) {
   body { font-size: 15px; line-height: 1.7; }
   .inner { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  .pid { width: 100%; opacity: .13; -webkit-mask-image: none; mask-image: none; }
+  .pid { width: 100%; -webkit-mask-image: none; mask-image: none; }
+  .pid .base { opacity: .13; }
   .hero .inner { padding-block: 40px 84px; gap: 26px; }
   .id { gap: 16px; }
   .mono-mark { width: 62px; height: 62px; font-size: 23px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--band-fg) 14%, transparent); }
@@ -239,7 +273,7 @@ footer .inner { padding-block: 28px 44px; font-size: 13px; color: var(--muted); 
 
 <header class="hero">
   <svg class="pid" viewBox="0 0 760 420" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-    <g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <g class="base" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
       <path d="M30 90 H170"/>
       <circle class="v" cx="190" cy="90" r="20"/>
       <path d="M182 80 L202 90 L182 100 Z"/>
@@ -260,10 +294,10 @@ footer .inner { padding-block: 28px 44px; font-size: 13px; color: var(--muted); 
       <path class="v" d="M600 322 L620 338 V322 L600 338 Z"/>
       <path d="M560 90 V62"/>
       <circle class="v" cx="560" cy="50" r="12"/>
-      <path d="M560 50 L567 43"/>
+      <path class="needle n1" d="M560 50 L567 43"/>
       <path d="M300 230 H272"/>
       <circle class="v" cx="260" cy="230" r="12"/>
-      <path d="M260 230 L254 223"/>
+      <path class="needle n2" d="M260 230 L254 223"/>
       <path d="M460 255 V215 H420" stroke-dasharray="4 5"/>
       <circle class="v" cx="408" cy="215" r="13"/>
       <path d="M396 215 H420"/>
@@ -272,6 +306,13 @@ footer .inner { padding-block: 28px 44px; font-size: 13px; color: var(--muted); 
       <path class="a" d="M660 85 L672 90 L660 95 Z"/>
       <path class="a" d="M676 325 L688 330 L676 335 Z"/>
       <path class="a" d="M395 295 L407 300 L395 305 Z"/>
+    </g>
+    <g class="flow" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M30 90 H170"/>
+      <path d="M210 90 H300 V170 H520 V90 H700"/>
+      <path d="M300 170 V300 H430"/>
+      <path d="M520 170 V330 H720 V400"/>
+      <path d="M640 90 V250 H600"/>
     </g>
   </svg>
 

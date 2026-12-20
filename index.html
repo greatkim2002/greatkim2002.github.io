@@ -212,6 +212,16 @@ section > h2::before { content: ""; width: 22px; height: 3px; border-radius: 2px
 .cert .pending { font-weight: 500; font-size: 0.85em; color: var(--muted); white-space: nowrap; }
 .cert .issuer { font-size: 13px; color: var(--muted); }
 .cert .badge { flex: none; font-size: 11px; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 3px 9px; border-radius: 999px; }
+.certs { align-items: start; }
+.certs .cert { cursor: pointer; flex-wrap: wrap; row-gap: 0; }
+.certs .cert > div { flex: 1 1 0; }
+.cert .desc { flex: 0 0 100%; }
+.certs .cert:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cert .desc { display: grid; grid-template-rows: 0fr; margin-top: 0; font-size: 13px; line-height: 1.6; color: var(--muted); transition: grid-template-rows .3s ease, margin-top .3s ease; }
+.cert .desc > span { overflow: hidden; }
+.cert.open .desc { grid-template-rows: 1fr; margin-top: 8px; }
+.cert .chev { flex: none; width: 7px; height: 7px; margin: 0 2px 3px 0; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); transition: transform .3s ease; }
+.cert.open .chev { transform: rotate(-135deg); margin: 3px 2px 0 0; }
 .cert.key { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .cert.key:hover { border-color: var(--accent); }
 
@@ -1423,6 +1433,40 @@ document.getElementById('copy-email').addEventListener('click', function () {
     if (now - lastTap < 400) { lastTap = 0; start(); } else lastTap = now;
   });
   document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); });
+})();
+</script>
+<script>
+/* Certificates: one tap opens a short description under the name. The two key rows wait 0.4 s first,
+   so a double tap (a hidden piece) doesn't also open them. */
+(function () {
+  var TEXT = {
+    '에너지관리기사': '보일러 등 열사용 설비의 운전·관리와 열효율 개선, 에너지 절약을 다루는 국가기술자격입니다. 보일러 같은 검사대상기기의 관리자로 선임될 수 있습니다.',
+    '공조냉동기계산업기사': '냉동기, 공조기, 냉각탑 등 냉동·공기조화 설비의 설치, 운전, 유지보수 능력을 인정하는 국가기술자격입니다.',
+    '기계설비유지관리자 초급': '기계설비법에 따라 건축물의 냉난방, 급배수, 환기 등 기계설비를 점검하고 유지관리하는 인력의 등급입니다.',
+    'CSWA': 'Certified SOLIDWORKS Associate. 3D CAD 프로그램 SOLIDWORKS로 부품과 어셈블리를 모델링하는 능력을 인증하는 국제 자격입니다.',
+    '컴퓨터활용능력 2급': '스프레드시트(엑셀)를 활용한 데이터 처리와 컴퓨터 일반 활용 능력을 인증하는 국가기술자격입니다.',
+    '자동차운전면허 1종 보통': '승용차, 15인 이하 승합차, 적재중량 12톤 미만 화물차를 운전할 수 있는 면허입니다.'
+  };
+  document.querySelectorAll('.certs .cert').forEach(function (li) {
+    var name = li.querySelector('strong').textContent.trim(), body = TEXT[name];
+    if (!body) return;
+    var d = document.createElement('span'); d.className = 'desc'; d.innerHTML = '<span></span>'; d.firstChild.textContent = body;
+    var chev = document.createElement('span'); chev.className = 'chev'; chev.setAttribute('aria-hidden', 'true'); li.appendChild(chev);
+    li.appendChild(d);
+    li.tabIndex = 0; li.setAttribute('role', 'button'); li.setAttribute('aria-expanded', 'false');
+    var wait = li.classList.contains('key') ? 400 : 0, timer = 0, last = 0;
+    function toggle() {
+      if (document.querySelector('.wiz-stage')) return; // a hidden piece is playing
+      var open = li.classList.toggle('open'); li.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    li.addEventListener('click', function () {
+      var now = Date.now();
+      if (wait && now - last < 400) { clearTimeout(timer); last = 0; return; } // double tap: leave it to the hidden piece
+      last = now;
+      if (wait) { clearTimeout(timer); timer = setTimeout(toggle, wait); } else toggle();
+    });
+    li.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  });
 })();
 </script>
 </body>

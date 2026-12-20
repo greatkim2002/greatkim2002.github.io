@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>김영광 | 유틸리티·에너지 직무 구직중</title>
 <meta name="description" content="김영광 · 유틸리티·에너지 직무 구직중 · 에너지관리기사 · 공조냉동기계산업기사 · CSWA">
+<script>
+try { if (matchMedia('(prefers-reduced-motion: no-preference)').matches) document.documentElement.classList.add('intro-wait'); } catch (e) {}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -196,12 +199,20 @@ footer .inner { padding-block: 28px 44px; font-size: 13px; color: var(--muted); 
 /* One moment: the three certificate tiles settle in on load */
 @media (prefers-reduced-motion: no-preference) {
   /* Load: name, then the three certificate tiles in turn */
-  .id { animation: rise .8s cubic-bezier(.2,.7,.2,1) both; }
-  .skills-title { animation: rise .8s .12s cubic-bezier(.2,.7,.2,1) both; }
-  .skill { animation: rise .8s .2s cubic-bezier(.2,.7,.2,1) both; }
-  .skill:nth-child(2) { animation-delay: .3s; }
-  .skill:nth-child(3) { animation-delay: .4s; }
-  @keyframes rise { from { transform: translateY(14px); opacity: .001; } to { transform: none; opacity: 1; } }
+  /* Held until the page is on screen and its fonts are in (see the script at the end), then played once */
+  .intro-wait .mono-mark, .intro-wait .hero-text > *, .intro-wait .skills-title, .intro-wait .skill { opacity: 0; }
+  .intro-play .mono-mark { animation: pop .9s cubic-bezier(.2,.8,.25,1.15) both; }
+  .intro-play .hero-text > * { animation: rise 1s cubic-bezier(.2,.7,.2,1) both; }
+  .intro-play .hero-text > :nth-child(2) { animation-delay: .1s; }
+  .intro-play .hero-text > :nth-child(3) { animation-delay: .2s; }
+  .intro-play .hero-text > :nth-child(4) { animation-delay: .3s; }
+  .intro-play .skills-title { animation: rise 1s .45s cubic-bezier(.2,.7,.2,1) both; }
+  .intro-play .skill { animation: rise-big 1s .55s cubic-bezier(.2,.7,.2,1) both; }
+  .intro-play .skill:nth-child(2) { animation-delay: .7s; }
+  .intro-play .skill:nth-child(3) { animation-delay: .85s; }
+  @keyframes rise { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes rise-big { from { transform: translateY(36px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 
   /* Diagram: water moving through the pipes, gauge needles swaying */
   .pid .flow { opacity: .55; animation: fade-in 1.2s .5s both; }
@@ -414,6 +425,26 @@ footer .inner { padding-block: 28px 44px; font-size: 13px; color: var(--muted); 
 <footer><div class="inner">© 2026 김영광</div></footer>
 
 <script>
+(function () {
+  var root = document.documentElement;
+  if (!root.classList.contains('intro-wait')) return;
+  var started = false;
+  function play() {
+    if (started) return;
+    if (document.visibilityState === 'hidden') {
+      document.addEventListener('visibilitychange', play, { once: true });
+      return;
+    }
+    started = true;
+    requestAnimationFrame(function () {
+      root.classList.add('intro-play');
+      root.classList.remove('intro-wait');
+    });
+  }
+  var fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
+  Promise.race([fontsReady, new Promise(function (r) { setTimeout(r, 900); })]).then(play, play);
+  setTimeout(function () { if (!started && document.visibilityState !== 'hidden') play(); }, 2000);
+})();
 (function () {
   var el = document.getElementById('email');
   var rev = function (t) { return t.split('').reverse().join(''); };

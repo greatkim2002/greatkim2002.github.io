@@ -529,5 +529,177 @@ document.getElementById('copy-email').addEventListener('click', function () {
   try { navigator.clipboard.writeText(el.textContent).then(done, selectText); } catch (e) { selectText(); }
 });
 </script>
+<style>
+/* Hidden piece: on phones, tapping 에너지관리기사 summons a wizard who casts a fireball at it */
+.wiz-stage { position: fixed; inset: 0; z-index: 1000; pointer-events: none; overflow: hidden; }
+.wiz { position: absolute; left: 6px; bottom: 10px; width: 116px; height: 145px; }
+.wiz svg { width: 100%; height: 100%; overflow: visible; }
+.wiz .arm { transform-box: view-box; transform-origin: 72px 80px; }
+.wiz .orb { filter: drop-shadow(0 0 4px #ffb347); }
+.wiz-fb {
+  position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+  background: radial-gradient(circle at 42% 40%, #fffbe6 0 14%, #ffd36b 28%, #ff8a2a 55%, #e8401c 78%, rgba(232, 64, 28, 0) 80%);
+  box-shadow: 0 0 18px 6px rgba(255, 120, 40, .75), 0 0 40px 14px rgba(255, 80, 20, .35);
+}
+.wiz-ember { position: absolute; left: 0; top: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: radial-gradient(circle, #ffe29a, #ff7a1f 60%, rgba(255, 122, 31, 0) 72%); }
+.wiz-ring { position: absolute; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 4px solid #ffb347; box-shadow: 0 0 20px #ff7a1f, inset 0 0 14px #ffd36b; }
+.wiz-flash { position: absolute; left: 0; top: 0; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; background: radial-gradient(circle, #fff7d6, #ffb347 35%, rgba(255, 120, 40, 0) 70%); }
+.wiz-heat, .wiz-fire { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wiz-heat { opacity: 0; mix-blend-mode: multiply; }
+.cert.zap { background: color-mix(in srgb, var(--flame) 18%, var(--surface)); border-color: var(--flame); transition: background-color .3s, border-color .3s; }
+.cert.zap strong { color: #e8551c; }
+@media (hover: none) and (pointer: coarse) { .cert.key:first-child { -webkit-tap-highlight-color: transparent; cursor: pointer; } }
+</style>
+<script>
+(function () {
+  var target = document.querySelector('.certs .cert.key');
+  if (!target || !window.matchMedia || !Element.prototype.animate) return;
+  var phone = matchMedia('(hover: none) and (pointer: coarse)');
+  var busy = false;
+  var NS = 'http://www.w3.org/2000/svg';
+  var WIZ = '<svg viewBox="0 0 120 150" aria-hidden="true">' +
+    '<ellipse cx="60" cy="146" rx="34" ry="4" fill="rgba(0,0,0,.18)"/>' +
+    '<path d="M28 145 L47 72 Q60 63 73 72 L94 145 Z" fill="#5b3fa8"/>' +
+    '<path d="M28 145 L94 145 L91 136 Q60 141 31 136 Z" fill="#3f2a80"/>' +
+    '<path d="M48 112 l2 4 4 .5 -3 3 .8 4 -3.8-2 -3.8 2 .8-4 -3-3 4-.5z" fill="#ffd36b"/>' +
+    '<path d="M74 124 l1.5 3 3 .4 -2.2 2.1 .6 3 -2.9-1.5 -2.9 1.5 .6-3 -2.2-2.1 3-.4z" fill="#ffd36b"/>' +
+    '<circle cx="60" cy="58" r="11" fill="#f5cfa6"/>' +
+    '<path d="M48 59 Q50 98 60 102 Q70 98 72 59 Q66 66 60 66 Q54 66 48 59 Z" fill="#f4f4f4"/>' +
+    '<path d="M55 67 Q60 70 65 67" stroke="#d9d9d9" stroke-width="1.5" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="56" cy="56" r="1.6" fill="#2a2a2a"/><circle cx="64.5" cy="56" r="1.6" fill="#2a2a2a"/>' +
+    '<path d="M36 52 Q60 42 84 52 L82 56 Q60 48 38 56 Z" fill="#3f2a80"/>' +
+    '<path d="M42 51 Q52 30 62 4 Q66 12 70 22 Q74 36 78 50 Q60 44 42 51 Z" fill="#4b31a0"/>' +
+    '<path d="M62 4 Q70 6 76 14" stroke="#4b31a0" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+    '<path d="M58 28 l1.6 3.4 3.6.4 -2.7 2.4 .8 3.6 -3.3-1.9 -3.3 1.9 .8-3.6 -2.7-2.4 3.6-.4z" fill="#ffd36b"/>' +
+    '<g class="arm">' +
+      '<line x1="88" y1="118" x2="98" y2="30" stroke="#8b5a2b" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M70 78 Q82 84 92 76 L94 82 Q82 92 68 86 Z" fill="#5b3fa8"/>' +
+      '<circle cx="93" cy="79" r="4.5" fill="#f5cfa6"/>' +
+      '<circle class="orb" cx="98.5" cy="26" r="6" fill="#ffb347"/>' +
+    '</g></svg>';
+
+  function el(cls, parent) { var d = document.createElement('div'); d.className = cls; parent.appendChild(d); return d; }
+  function at(node, x, y) { node.style.transform = 'translate(' + x + 'px,' + y + 'px)'; }
+
+
+  /* After the hit: the row catches fire, the fire spreads until the whole screen is ablaze, then it dies down */
+  function burn(stage, x1, y1, done) {
+    var W = innerWidth, H = innerHeight;
+    var glow = el('wiz-heat', stage);
+    glow.style.background = 'radial-gradient(circle at ' + x1 + 'px ' + y1 + 'px, rgba(255,170,60,.55), rgba(230,70,20,.5) 45%, rgba(120,20,0,.55))';
+    var cv = document.createElement('canvas'); cv.className = 'wiz-fire'; cv.width = W; cv.height = H; stage.appendChild(cv);
+    var ctx = cv.getContext('2d');
+    function sprite(c0, c1) {
+      var c = document.createElement('canvas'); c.width = c.height = 64; var g = c.getContext('2d');
+      var r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      r.addColorStop(0, c0); r.addColorStop(.45, c1); r.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
+    }
+    var SP = [sprite('rgba(255,250,220,1)', 'rgba(255,210,90,.7)'), sprite('rgba(255,200,80,1)', 'rgba(255,120,30,.6)'),
+              sprite('rgba(255,120,40,.9)', 'rgba(220,50,10,.5)'), sprite('rgba(200,40,10,.6)', 'rgba(90,10,0,.3)')];
+    var parts = [], t0 = performance.now(), last = t0;
+    var IGNITE = 900, SPREAD = 2600, BLAZE = 3800, END = 5600;
+    function spawn(n, k) {
+      for (var i = 0; i < n; i++) {
+        var x, y;
+        if (k < 0) { // ignition: along the row
+          var r = target.getBoundingClientRect();
+          x = r.left + Math.random() * r.width; y = r.bottom - Math.random() * r.height * .4;
+        } else {     // spreading disc around the hit, plus the bottom of the screen once it is big
+          if (Math.random() < .3) { var r2 = target.getBoundingClientRect(), grow = k * W; x = r2.left - grow / 2 + Math.random() * (r2.width + grow); y = r2.bottom - Math.random() * r2.height * .5; }
+          else { x = Math.random() * W; y = H + 20 - H * 1.05 * k * Math.pow(Math.random(), 1.6); }
+          if (x < -20 || x > W + 20 || y < -20 || y > H + 40) continue;
+        }
+        var big = k < 0 ? .5 : .6 + k;
+        parts.push({ x: x, y: y, vx: (Math.random() - .5) * .6, vy: -(1.8 + Math.random() * 3) * (k < 0 ? .7 : 1 + k * .8),
+                     s: (16 + Math.random() * 30) * big, life: 0, max: 380 + Math.random() * 480 });
+      }
+    }
+    function frame(now) {
+      var t = now - t0, dt = Math.min(now - last, 50); last = now;
+      var k, rate;
+      if (t < IGNITE) { k = -1; rate = 2 + t / IGNITE * 6; }
+      else if (t < SPREAD) { k = (t - IGNITE) / (SPREAD - IGNITE); k = k * k * (3 - 2 * k); rate = 10 + k * 40; }
+      else if (t < BLAZE) { k = 1; rate = 50; }
+      else { k = 1; rate = Math.max(0, 50 * (1 - (t - BLAZE) / (END - BLAZE - 600))); }
+      glow.style.opacity = t < IGNITE ? 0 : t < BLAZE ? Math.min(1, (t - IGNITE) / (SPREAD - IGNITE)) : Math.max(0, 1 - (t - BLAZE) / (END - BLAZE));
+      if (parts.length < 1100) spawn(Math.round(rate * dt / 16), k);
+      ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, W, H);
+      ctx.globalCompositeOperation = 'lighter';
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var q = parts[i]; q.life += dt;
+        if (q.life > q.max) { parts.splice(i, 1); continue; }
+        var f = q.life / q.max;
+        q.x += (q.vx + Math.sin((q.life + q.y) * .012) * .5) * dt / 16; q.y += q.vy * dt / 16;
+        var size = q.s * (1 - f * .6);
+        ctx.globalAlpha = f < .15 ? f / .15 : 1 - (f - .15) / .85;
+        ctx.drawImage(SP[Math.min(3, Math.floor(f * 4))], q.x - size * .35, q.y - size * .9, size * .7, size * 1.8);
+      }
+      ctx.globalAlpha = 1;
+      if (t < 1800 && t > IGNITE * .6) { target.style.transform = 'translate(' + (Math.random() - .5) * 2 + 'px,' + (Math.random() - .5) * 2 + 'px)'; }
+      else target.style.transform = '';
+      if (t < END || parts.length) requestAnimationFrame(frame);
+      else { target.style.transform = ''; done(); }
+    }
+    requestAnimationFrame(frame);
+  }
+  target.addEventListener('click', function () {
+    if (!phone.matches || busy) return;
+    busy = true;
+    var stage = el('wiz-stage', document.body);
+    var wiz = el('wiz', stage); wiz.innerHTML = WIZ;
+    var tr = target.getBoundingClientRect();
+    if (tr.top + tr.height / 2 > innerHeight / 2) { wiz.style.bottom = 'auto'; wiz.style.top = '24px'; }
+    var arm = wiz.querySelector('.arm'), orb = wiz.querySelector('.orb');
+    wiz.animate([{ transform: 'translateX(-150px)' }, { transform: 'translateX(8px)', offset: .8 }, { transform: 'translateX(0)' }], { duration: 520, easing: 'ease-out', fill: 'forwards' });
+    arm.animate([{ transform: 'rotate(18deg)' }, { transform: 'rotate(18deg)', offset: .55 }, { transform: 'rotate(-28deg)' }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' });
+    orb.animate([{ r: 6 }, { r: 6, offset: .6 }, { r: 10 }, { r: 6 }], { duration: 1050, fill: 'forwards' });
+
+    setTimeout(function () {
+      var o = orb.getBoundingClientRect(), t = target.getBoundingClientRect();
+      var x0 = o.left + o.width / 2, y0 = o.top + o.height / 2;
+      var x1 = t.left + Math.min(t.width * .3, 90), y1 = t.top + t.height / 2;
+      var mx = (x0 + x1) / 2, my = Math.min(y0, y1) - 60;
+      var fb = el('wiz-fb', stage);
+      var dur = 650, start = performance.now();
+      var flight = fb.animate([
+        { transform: 'translate(' + x0 + 'px,' + y0 + 'px) scale(.3)' },
+        { transform: 'translate(' + mx + 'px,' + my + 'px) scale(1.1) rotate(200deg)', offset: .5 },
+        { transform: 'translate(' + x1 + 'px,' + y1 + 'px) scale(1.25) rotate(400deg)' }
+      ], { duration: dur, easing: 'cubic-bezier(.4,0,.8,1)', fill: 'forwards' });
+      var trail = setInterval(function () {
+        var r = fb.getBoundingClientRect();
+        var e = el('wiz-ember', stage), ex = r.left + r.width / 2, ey = r.top + r.height / 2;
+        e.animate([{ transform: 'translate(' + ex + 'px,' + ey + 'px) scale(1)', opacity: .9 },
+                   { transform: 'translate(' + (ex + (Math.random() - .5) * 16) + 'px,' + (ey + 8 + Math.random() * 10) + 'px) scale(.1)', opacity: 0 }],
+                  { duration: 420, easing: 'ease-out', fill: 'forwards' }).onfinish = function () { e.remove(); };
+      }, 28);
+      flight.onfinish = function () {
+        clearInterval(trail); fb.remove();
+        var flash = el('wiz-flash', stage); at(flash, x1, y1);
+        flash.animate([{ transform: 'translate(' + x1 + 'px,' + y1 + 'px) scale(.2)', opacity: 1 }, { transform: 'translate(' + x1 + 'px,' + y1 + 'px) scale(1.6)', opacity: 0 }], { duration: 450, easing: 'ease-out', fill: 'forwards' });
+        var ring = el('wiz-ring', stage);
+        ring.animate([{ transform: 'translate(' + x1 + 'px,' + y1 + 'px) scale(.3)', opacity: 1 }, { transform: 'translate(' + x1 + 'px,' + y1 + 'px) scale(6)', opacity: 0 }], { duration: 600, easing: 'ease-out', fill: 'forwards' });
+        for (var i = 0; i < 14; i++) {
+          (function (i) {
+            var p = el('wiz-ember', stage), a = i / 14 * Math.PI * 2 + Math.random() * .3, d = 40 + Math.random() * 45;
+            p.animate([{ transform: 'translate(' + x1 + 'px,' + y1 + 'px) scale(1.1)', opacity: 1 },
+                       { transform: 'translate(' + (x1 + Math.cos(a) * d) + 'px,' + (y1 + Math.sin(a) * d) + 'px) scale(.15)', opacity: 0 }],
+                      { duration: 520 + Math.random() * 200, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+          })(i);
+        }
+        target.classList.add('zap');
+        if (navigator.vibrate) { try { navigator.vibrate(40); } catch (e) {} }
+        target.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(-2px)' }, { transform: 'translateX(0)' }], { duration: 320 });
+        wiz.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-14px)' }, { transform: 'translateY(0)' }], { duration: 360, delay: 350, easing: 'ease-out', composite: 'add' });
+        setTimeout(function () {
+          wiz.animate([{ transform: 'translateX(0)', opacity: 1 }, { transform: 'translateX(-150px)', opacity: 0 }], { duration: 450, easing: 'ease-in', fill: 'forwards' });
+        }, 1100);
+        burn(stage, x1, y1, function () { target.classList.remove('zap'); stage.remove(); busy = false; });
+      };
+    }, 900);
+  });
+})();
+</script>
 </body>
 </html>

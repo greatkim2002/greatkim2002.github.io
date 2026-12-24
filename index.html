@@ -601,14 +601,19 @@ document.getElementById('copy-email').addEventListener('click', function () {
   background: radial-gradient(circle, #ffffff, #c9f1ff 35%, rgba(143,220,255,0) 70%); }
 .kn-ring { position: absolute; left: 0; top: 0; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%;
   border: 3px solid #dff7ff; box-shadow: 0 0 14px #8fdcff, inset 0 0 10px #8fdcff; }
-.kn-shard { position: absolute; left: 0; top: 0; width: 6px; height: 16px; margin: -8px 0 0 -3px;
+.kn-shard { position: absolute; left: 0; top: 0; width: 12px; height: 30px; margin: -15px 0 0 -6px;
   background: linear-gradient(#ffffff, #8fdcff); clip-path: polygon(50% 0, 100% 40%, 50% 100%, 0 40%); }
 .kn-ice { position: absolute; inset: 0;
   background: radial-gradient(ellipse at center, rgba(225,246,255,.22), rgba(190,230,255,.38) 60%, rgba(150,210,245,.6));
-  box-shadow: inset 0 0 70px 24px rgba(255,255,255,.9);
+  box-shadow: inset 0 0 90px 36px rgba(255,255,255,.92);
   -webkit-backdrop-filter: blur(1px) saturate(.5); backdrop-filter: blur(1px) saturate(.5); }
 .kn-frost { position: absolute; inset: 0; width: 100%; height: 100%; }
-.kn-spark { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px;
+.kn-snow { position: absolute; left: 0; top: 0; border-radius: 50%; background: radial-gradient(circle, #fff 45%, rgba(255,255,255,0) 72%);
+  filter: drop-shadow(0 0 1px #4fa3e0) drop-shadow(0 0 4px rgba(110,185,240,.9)); }
+.kn-snow-x { border-radius: 0; background: #fff;
+  clip-path: polygon(47% 0, 53% 0, 53% 44%, 91% 22%, 94% 27%, 56% 50%, 94% 73%, 91% 78%, 53% 56%, 53% 100%, 47% 100%, 47% 56%, 9% 78%, 6% 73%, 44% 50%, 6% 27%, 9% 22%, 47% 44%);
+  filter: drop-shadow(0 0 1px #3f96d8) drop-shadow(0 0 5px rgba(110,185,240,.9)); }
+.kn-spark { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px;
   background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
   filter: drop-shadow(0 0 4px #8fdcff); }
 .cert.frozen { position: relative; overflow: hidden; background: linear-gradient(135deg, #eaf8ff, #c9ecff); border-color: #8fdcff; }
@@ -931,21 +936,44 @@ document.getElementById('copy-email').addEventListener('click', function () {
     ice.animate([{ clipPath: 'circle(0px at ' + cx + 'px ' + cy + 'px)' }, { clipPath: 'circle(40px at ' + cx + 'px ' + cy + 'px)', offset: .12 },
                  { clipPath: 'circle(' + reach + 'px at ' + cx + 'px ' + cy + 'px)' }],
                 { duration: 2600, delay: 150, easing: 'ease-in', fill: 'both' });
+    // Two layers: an opaque glow drawn on its own canvas and faded as a whole, so overlapping strokes do not bead
+    var hv = document.createElement('canvas'); hv.className = 'kn-frost'; hv.width = W; hv.height = H; hv.style.opacity = '.42'; stage.appendChild(hv);
     var cv = document.createElement('canvas'); cv.className = 'kn-frost'; cv.width = W; cv.height = H; stage.appendChild(cv);
+    var gh = hv.getContext('2d'); gh.lineCap = 'round'; gh.lineJoin = 'round'; gh.strokeStyle = 'rgb(105,185,245)';
+    var kv = document.createElement('canvas'); kv.className = 'kn-frost'; kv.width = W; kv.height = H; stage.appendChild(kv);
     var g = cv.getContext('2d'); g.lineCap = 'round';
+    var gk = kv.getContext('2d'); gk.lineCap = 'round'; gk.strokeStyle = '#fff';
     var tips = [];
-    var N = 16;
+    var N = W < 600 ? 7 : 10;
     for (var i = 0; i < N; i++) {
-      tips.push({ x: cx, y: cy, a: i / N * Math.PI * 2 + (Math.random() - .5) * .3, w: 2.8, n: 0, life: 0 });
+      tips.push({ x: cx, y: cy, a: i / N * Math.PI * 2 + (Math.random() - .5) * .3, w: 7, n: 0, life: 0 });
     }
     // Cracks from the hit: a few jagged bright lines drawn at once
-    g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 2.2;
-    for (var c = 0; c < 9; c++) {
-      var a = Math.random() * Math.PI * 2, x = cx, y = cy, L = 30 + Math.random() * 50;
-      g.beginPath(); g.moveTo(x, y);
-      for (var d = 0; d < L; d += 8) { a += (Math.random() - .5) * .7; x += Math.cos(a) * 8; y += Math.sin(a) * 8; g.lineTo(x, y); }
-      g.stroke();
+    g.lineJoin = 'round';
+    for (var c = 0; c < 8; c++) {
+      var a = Math.random() * Math.PI * 2, x = cx, y = cy, L = 60 + Math.random() * 70, pts = [[x, y]];
+      for (var d = 0; d < L; d += 14) { a += (Math.random() - .5) * .8; x += Math.cos(a) * 14; y += Math.sin(a) * 14; pts.push([x, y]); }
+      [[gh, 'rgb(105,185,245)', 14], [g, 'rgb(180,230,255)', 7], [g, '#fff', 3]].forEach(function (st) {
+        var c = st[0]; c.strokeStyle = st[1]; c.lineWidth = st[2]; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+        for (var q = 1; q < pts.length; q++) c.lineTo(pts[q][0], pts[q][1]);
+        c.stroke();
+      });
     }
+    // A chunky ice crystal: a long six-sided prism with a bright face and a blue edge
+    function crystal(x, y, a, len, wid) {
+      var ca = Math.cos(a), sa = Math.sin(a), ux = -sa * wid, uy = ca * wid;
+      var P = [[x, y], [x + ca * len * .3 + ux, y + sa * len * .3 + uy], [x + ca * len * .78 + ux, y + sa * len * .78 + uy],
+               [x + ca * len, y + sa * len], [x + ca * len * .78 - ux, y + sa * len * .78 - uy], [x + ca * len * .3 - ux, y + sa * len * .3 - uy]];
+      var gr = g.createLinearGradient(x + ux, y + uy, x - ux, y - uy);
+      gr.addColorStop(0, 'rgba(255,255,255,.96)'); gr.addColorStop(.5, 'rgba(205,240,255,.9)'); gr.addColorStop(1, 'rgba(120,195,245,.85)');
+      g.beginPath(); g.moveTo(P[0][0], P[0][1]);
+      for (var q = 1; q < 6; q++) g.lineTo(P[q][0], P[q][1]);
+      g.closePath(); g.fillStyle = gr; g.fill();
+      g.strokeStyle = 'rgba(70,150,215,.8)'; g.lineWidth = 1.6; g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(P[0][0], P[0][1]); g.lineTo(P[3][0], P[3][1]); g.stroke();
+    }
+    for (var c2 = 0; c2 < 7; c2++) crystal(cx, cy, Math.random() * Math.PI * 2, 34 + Math.random() * 30, 7 + Math.random() * 4);
     var t0 = performance.now(), last = t0, GROW = 2900, HOLD = 3900, END = 5400, melted = false, rowFrozen = false;
     function step(now) {
       var t = now - t0, budget = Math.min(2, 0.4 + t / 700); // starts slow, speeds up as it spreads
@@ -954,20 +982,23 @@ document.getElementById('copy-email').addEventListener('click', function () {
         for (var s = 0; s < budget; s++) {
           var next = [];
           for (var j = 0; j < tips.length; j++) {
-            var p = tips[j], len = 7 + Math.random() * 6;
-            p.a += (Math.random() - .5) * .2;
+            var p = tips[j], len = 12 + Math.random() * 9;
+            p.a += (Math.random() - .5) * .22;
             var nx = p.x + Math.cos(p.a) * len, ny = p.y + Math.sin(p.a) * len;
-            g.strokeStyle = 'rgba(150,215,255,.35)'; g.lineWidth = p.w + 3;
+            gh.lineWidth = p.w * 2 + 8;
+            gh.beginPath(); gh.moveTo(p.x, p.y); gh.lineTo(nx, ny); gh.stroke();
+            g.strokeStyle = 'rgb(175,228,255)'; g.lineWidth = p.w + 2.5;
             g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(nx, ny); g.stroke();
-            g.strokeStyle = 'rgba(245,252,255,.95)'; g.lineWidth = p.w;
-            g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(nx, ny); g.stroke();
+            gk.lineWidth = p.w * .5;
+            gk.beginPath(); gk.moveTo(p.x, p.y); gk.lineTo(nx, ny); gk.stroke();
+            if (p.w > 3 && Math.random() < .09) crystal(nx, ny, p.a + (Math.random() < .5 ? -1 : 1) * (.7 + Math.random() * .5), 18 + p.w * 3 + Math.random() * 16, 4 + p.w * .6);
             p.x = nx; p.y = ny; p.n++;
             if (nx < -30 || nx > W + 30 || ny < -30 || ny > H + 30) continue;
             if (p.life && p.n > p.life) continue;
             next.push(p);
-            if (Math.random() < .22 && next.length + tips.length < 130) {
+            if (Math.random() < .15 && next.length + tips.length < (W < 600 ? 36 : 56)) {
               var b = Math.random() < .5 ? -1 : 1, longer = !p.life && Math.random() < .3;
-              next.push({ x: nx, y: ny, a: p.a + b * 1.05, w: Math.max(.6, p.w * .62), n: 0, life: longer ? 0 : 2 + Math.random() * 3 });
+              next.push({ x: nx, y: ny, a: p.a + b * 1.05, w: Math.max(2, p.w * .66), n: 0, life: longer ? 0 : 2 + Math.random() * 3 });
             }
           }
           tips = next;
@@ -980,6 +1011,22 @@ document.getElementById('copy-email').addEventListener('click', function () {
       if (t < END) requestAnimationFrame(step); else done();
     }
     requestAnimationFrame(step);
+    // Snow falls over the frozen screen, drifting side to side
+    var flakes = W < 600 ? 40 : 70;
+    for (var f = 0; f < flakes; f++) {
+      (function () {
+        var big = Math.random() < .4, sz = big ? 16 + Math.random() * 10 : 6 + Math.random() * 5;
+        var sn = el(big ? 'kn-snow kn-snow-x' : 'kn-snow', stage);
+        sn.style.width = sn.style.height = sz + 'px'; sn.style.marginLeft = sn.style.marginTop = (-sz / 2) + 'px';
+        var x = Math.random() * W, drift = (Math.random() - .5) * 90, fall = H * (.55 + Math.random() * .6), y0 = -20 - Math.random() * H * .3;
+        var spin = big ? (Math.random() < .5 ? -1 : 1) * (120 + Math.random() * 180) : 0;
+        sn.animate([{ transform: 'translate(' + x + 'px,' + y0 + 'px) rotate(0deg)', opacity: 0 },
+                    { transform: 'translate(' + (x + drift * .5) + 'px,' + (y0 + fall * .25) + 'px) rotate(' + spin * .3 + 'deg)', opacity: 1, offset: .2 },
+                    { transform: 'translate(' + (x - drift * .3) + 'px,' + (y0 + fall * .6) + 'px) rotate(' + spin * .7 + 'deg)', opacity: 1, offset: .6 },
+                    { transform: 'translate(' + (x + drift) + 'px,' + (y0 + fall) + 'px) rotate(' + spin + 'deg)', opacity: 0 }],
+                   { duration: 2600 + Math.random() * 1800, delay: 250 + Math.random() * 2400, easing: 'linear', fill: 'both' });
+      })();
+    }
     for (var k = 0; k < 18; k++) {
       (function () {
         var s = el('kn-spark', stage), x = Math.random() * W, y = Math.random() * H;

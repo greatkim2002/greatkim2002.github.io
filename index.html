@@ -1160,6 +1160,8 @@ document.getElementById('copy-email').addEventListener('click', function () {
   });
   function battle() {
     busy = true;
+    // Who wins: 에너지관리기사 (fire) 40%, 공조냉동기계산업기사 (ice) 30%, draw 30%
+    var roll = Math.random(), outcome = roll < .4 ? 'fire' : roll < .7 ? 'ice' : 'draw';
     var W = innerWidth, H = innerHeight, cx = W / 2, small = W < 520;
     var stage = el('wiz-stage', document.body);
     var dim = el('bt-dim', stage);
@@ -1212,6 +1214,11 @@ document.getElementById('copy-email').addEventListener('click', function () {
         var o = orbPt(), s = tipPt(), mid = (o[0] + s[0]) / 2, amp = Math.abs(s[0] - o[0]) * .22;
         clashX = mid + Math.sin(t * .0023) * amp + Math.sin(t * .011) * amp * .25;
         clashY = (o[1] + s[1]) / 2 + Math.sin(t * .004) * 8;
+        if (outcome !== 'draw') { // the winner's beam slowly overpowers the other and drives the clash into the loser
+          var push = Math.max(0, Math.min(1, (t - BEAM0 - 1300) / (BEAM1 - BEAM0 - 1300))); push = push * push;
+          var lp = outcome === 'fire' ? s : o;
+          clashX += (lp[0] - clashX) * push * .94; clashY += (lp[1] - clashY) * push * .94;
+        }
         g.globalCompositeOperation = 'lighter';
         bolt(o[0], o[1], clashX, clashY, t, ['#ff5a1f', '#ffa23a', '#fff3c4']);
         bolt(s[0], s[1], clashX, clashY, t + 500, ['#3aa8ff', '#8fdcff', '#f2fcff']);
@@ -1237,10 +1244,12 @@ document.getElementById('copy-email').addEventListener('click', function () {
           g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
         }
       }
-      if (t < END || parts.length) requestAnimationFrame(frame);
-      else if (!ended) { ended = true; stage.remove(); busy = false; }
+      if (ended) return;
+      if (t < END || parts.length || outcome !== 'draw') requestAnimationFrame(frame);
+      else { ended = true; stage.remove(); busy = false; }
     }
     requestAnimationFrame(frame);
+    function finish() { if (ended) return; ended = true; target.classList.remove('frozen'); stage.remove(); busy = false; }
 
     // Exchange: a fireball and an ice spear meet in the middle
     setTimeout(function () {
@@ -1266,8 +1275,48 @@ document.getElementById('copy-email').addEventListener('click', function () {
       if (navigator.vibrate) { try { navigator.vibrate([30, 60, 30, 60, 30, 60, 30]); } catch (e) {} }
     }, BEAM0);
 
+    // The winner's beam breaks through: the loser is blasted away and the winner's element takes the screen
+    function victory() {
+      var fire = outcome === 'fire', win = fire ? wiz : kn, lose = fire ? kn : wiz;
+      var lr = lose.getBoundingClientRect(), x = lr.left + lr.width / 2, y = lr.top + lr.height / 2;
+      var flash = el('kn-flash', stage);
+      if (fire) flash.style.background = 'radial-gradient(circle, #fff, #ffd27a 35%, rgba(255,110,30,0) 70%)';
+      flash.animate([{ transform: 'translate(' + x + 'px,' + y + 'px) scale(.3)', opacity: 1 }, { transform: 'translate(' + x + 'px,' + y + 'px) scale(3.4)', opacity: 0 }], { duration: 600, easing: 'ease-out', fill: 'forwards' });
+      for (var i = 0; i < 60; i++) { var a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 7;
+        parts.push({ k: fire ? 'fire' : 'ice', x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 4 + Math.random() * 5, life: 0, max: 400 + Math.random() * 400 }); }
+      // The loser glows with the winner's element, then is knocked back and spins away
+      var dir = fire ? 1 : -1, LM = fire ? M : '';
+      lose.animate([{ transform: 'translateX(0)' + LM + ' rotate(0deg)', opacity: 1, filter: 'none' },
+                    { transform: 'translateX(' + dir * 30 + 'px)' + LM + ' rotate(-8deg)', opacity: 1,
+                      filter: fire ? 'brightness(1.5) sepia(1) saturate(6) hue-rotate(-20deg) drop-shadow(0 0 12px #ff7a1a)' : 'brightness(1.6) saturate(.3) hue-rotate(170deg) drop-shadow(0 0 12px #8fdcff)', offset: .25 },
+                    { transform: 'translateX(' + dir * 300 + 'px)' + LM + ' rotate(' + (-dir * 70) + 'deg) translateY(60px)', opacity: 0,
+                      filter: fire ? 'brightness(.4) sepia(1) saturate(4) drop-shadow(0 0 12px #ff7a1a)' : 'brightness(1.8) saturate(.2) hue-rotate(170deg) drop-shadow(0 0 12px #8fdcff)' }],
+                   { duration: 1300, easing: 'cubic-bezier(.3,.1,.3,1)', fill: 'forwards' });
+      // The winner stands, then hops in triumph with weapon raised
+      var WM = fire ? '' : M;
+      win.animate([{ transform: 'translateY(0)' + WM }, { transform: 'translateY(0)' + WM, offset: .3 }, { transform: 'translateY(-22px)' + WM, offset: .45 },
+                   { transform: 'translateY(0)' + WM, offset: .6 }, { transform: 'translateY(-12px)' + WM, offset: .72 }, { transform: 'translateY(0)' + WM }],
+                  { duration: 1500, easing: 'ease-in-out', fill: 'forwards' });
+      (fire ? wArm : kArm).animate([{ transform: fire ? 'rotate(8deg)' : 'rotate(-50deg)' }, { transform: fire ? 'rotate(-60deg)' : 'rotate(-120deg)', offset: .4 }, { transform: fire ? 'rotate(-55deg)' : 'rotate(-110deg)' }],
+                                   { duration: 900, easing: 'ease-out', fill: 'forwards' });
+      setTimeout(function () { win.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' }); }, 2600);
+      var main = document.querySelector('main');
+      if (main) main.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-8px,5px)' }, { transform: 'translate(7px,-4px)' }, { transform: 'translate(-3px,2px)' }, { transform: 'translate(0,0)' }], { duration: 380 });
+      if (navigator.vibrate) { try { navigator.vibrate(fire ? [80, 40, 120] : [60, 30, 60, 30, 90]); } catch (e) {} }
+      dim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1800, delay: 600, fill: 'forwards' });
+      if (fire) {
+        SFX.explode(); SFX.ignite(); SFX.burn(.3, 2.8, 4, 5.8);
+        wildfire(stage, x, y, finish);
+      } else {
+        SFX.clang(); SFX.shatter(); SFX.freeze(2.9, 3.9, 5.4);
+        frost(stage, x, y, target, finish);
+      }
+      setTimeout(finish, 9000); // safety net
+    }
+
     // The clash blows up; both are thrown back and steam fills the screen
     setTimeout(function () {
+      if (outcome !== 'draw') { victory(); return; }
       var x = clashX, y = clashY;
       puff(x, y, 40, true); sparks(x, y, 80);
       var white = el('bt-white', stage);
